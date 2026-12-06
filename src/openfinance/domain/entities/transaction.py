@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 from openfinance.domain.enums.transaction_type import TransactionType
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Transaction:
     date: datetime.date
     description: str
@@ -32,3 +32,12 @@ class Transaction:
             raise ValueError("O valor deve possuir no máximo duas casas decimais.")
 
         object.__setattr__(self, "description", description)
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Transaction):
+            return NotImplemented
+
+        return type(self) is type(other) and self.id == other.id
+
+    def __hash__(self) -> int:
+        return hash((type(self), self.id))

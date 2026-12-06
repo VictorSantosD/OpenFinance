@@ -130,3 +130,71 @@ def test_create_income_transaction() -> None:
 
     assert transaction.amount == Decimal("5000.00")
     assert transaction.type == TransactionType.RECEITA
+
+
+def test_transactions_with_same_id_are_equal() -> None:
+    first_transaction = Transaction(
+        date=date(2026, 12, 5),
+        description="UBER",
+        amount=Decimal("25.90"),
+        type=TransactionType.DESPESA,
+    )
+
+    second_transaction = Transaction(
+        date=date(2026, 12, 5),
+        description="UBER TRIP",
+        amount=Decimal("25.90"),
+        type=TransactionType.DESPESA,
+        id=first_transaction.id,
+    )
+
+    assert first_transaction == second_transaction
+
+
+def test_transactions_with_different_ids_are_not_equal() -> None:
+    first_transaction = Transaction(
+        date=date(2026, 12, 5),
+        description="UBER",
+        amount=Decimal("25.90"),
+        type=TransactionType.DESPESA,
+    )
+
+    second_transaction = Transaction(
+        date=date(2026, 12, 5),
+        description="UBER",
+        amount=Decimal("25.90"),
+        type=TransactionType.DESPESA,
+    )
+
+    assert first_transaction != second_transaction
+
+
+def test_transactions_with_same_id_have_same_hash() -> None:
+    first_transaction = Transaction(
+        date=date(2026, 12, 5),
+        description="UBER",
+        amount=Decimal("25.90"),
+        type=TransactionType.DESPESA,
+    )
+
+    second_transaction = Transaction(
+        date=date(2026, 12, 5),
+        description="UBER TRIP",
+        amount=Decimal("30.00"),
+        type=TransactionType.DESPESA,
+        id=first_transaction.id,
+    )
+
+    assert hash(first_transaction) == hash(second_transaction)
+
+
+def test_transaction_is_not_equal_to_another_object_type() -> None:
+    transaction = Transaction(
+        date=date(2026, 12, 5),
+        description="UBER",
+        amount=Decimal("25.90"),
+        type=TransactionType.DESPESA,
+    )
+
+    assert transaction != object()
+    assert transaction.__eq__(object()) is NotImplemented
