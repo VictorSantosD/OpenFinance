@@ -1,8 +1,10 @@
 import datetime
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from uuid import UUID, uuid4
 
+from openfinance.domain.entities.category import Category
+from openfinance.domain.enums.classification_source import ClassificationSource
 from openfinance.domain.enums.transaction_type import TransactionType
 
 
@@ -13,6 +15,8 @@ class Transaction:
     amount: Decimal
     type: TransactionType
     id: UUID = field(default_factory=uuid4)
+    category_id: UUID | None = None
+    classification_source: ClassificationSource = ClassificationSource.NAO_CLASSIFICADA
 
     def __post_init__(self) -> None:
         if not self.amount.is_finite():
@@ -32,6 +36,22 @@ class Transaction:
             raise ValueError("O valor deve possuir no máximo duas casas decimais.")
 
         object.__setattr__(self, "description", description)
+
+    def classify(
+        self,
+        category: Category,
+        source: ClassificationSource,
+    ) -> "Transaction":
+        if self.type != category.type:
+            raise ValueError(
+                "O tipo da categoria deve ser compatível com o tipo da transação."
+            )
+
+        return replace(
+            self,
+            category_id=category.id,
+            classification_source=source,
+        )
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Transaction):

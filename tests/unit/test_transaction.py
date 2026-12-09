@@ -5,7 +5,9 @@ from uuid import UUID
 
 import pytest
 
+from openfinance.domain.entities.category import Category
 from openfinance.domain.entities.transaction import Transaction
+from openfinance.domain.enums.classification_source import ClassificationSource
 from openfinance.domain.enums.transaction_type import TransactionType
 
 
@@ -198,3 +200,72 @@ def test_transaction_is_not_equal_to_another_object_type() -> None:
 
     assert transaction != object()
     assert transaction.__eq__(object()) is NotImplemented
+
+
+def test_transaction_starts_unclassified() -> None:
+    transaction = Transaction(
+        date=date(2026, 12, 6),
+        description="UBER TRIP",
+        amount=Decimal("25.90"),
+        type=TransactionType.DESPESA,
+    )
+
+    assert transaction.category_id is None
+    assert transaction.classification_source == ClassificationSource.NAO_CLASSIFICADA
+
+
+def test_transaction_can_be_classified() -> None:
+    transaction = Transaction(
+        date=date(2026, 12, 6),
+        description="UBER TRIP",
+        amount=Decimal("25.90"),
+        type=TransactionType.DESPESA,
+    )
+
+    category = Category(
+        name="Transporte",
+        type=TransactionType.DESPESA,
+    )
+
+    classified_transaction = transaction.classify(
+        category,
+        ClassificationSource.REGRA,
+    )
+
+    assert classified_transaction.category_id == category.id
+    assert classified_transaction.classification_source == ClassificationSource.REGRA
+    assert classified_transaction.id == transaction.id
+    assert classified_transaction == transaction
+    assert classified_transaction is not transaction
+    assert transaction.category_id is None
+    assert transaction.classification_source == ClassificationSource.NAO_CLASSIFICADA
+
+
+@pytest.mark.parametrize(
+    "transaction_type, category_type",
+    [
+        (TransactionType.DESPESA, TransactionType.RECEITA),
+        (TransactionType.RECEITA, TransactionType.DESPESA),
+    ],
+)
+def test_transaction_rejects_incompatible_category(
+    transaction_type: TransactionType,
+    category_type: TransactionType,
+) -> None:
+    transaction = Transaction(
+        date=date(2026, 12, 6),
+        description="MOVIMENTACAO",
+        amount=Decimal("25.90"),
+        type=transaction_type,
+    )
+
+    category = Category(
+        name="Categoria incompatível",
+        type=category_type,
+    )
+
+    with pytest.raises(ValueError):
+        transaction.classify(
+            category,
+            ClassificationSource.REGRA,
+        )
